@@ -15,17 +15,18 @@ Cairn runs locally via Docker Compose (`docker/docker-compose.yml`) with volume-
 
 ## Setup Stages
 
-### Stage 1 — GCP Service Account
+### Stage 1 — GCP Application Default Credentials
 
-The demo repo queries two BigQuery public datasets hosted under `spider2-public-data`. Accessing them programmatically requires standard GCP credentials, even though the data itself is public.
+The demo repo queries two BigQuery public datasets hosted under `spider2-public-data`. Cairn uses Application Default Credentials (ADC) — Google's recommended approach for local dev — rather than service account key files.
 
 **Steps:**
-1. Create a GCP project (or reuse an existing one)
-2. Enable the BigQuery API
-3. Create a service account under the project
-4. Download the service account JSON key file
+1. Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) if not already installed
+2. Run: `gcloud auth application-default login`
+3. Ensure you have a GCP project with the BigQuery API enabled (for billing)
 
-No special access request is needed for `spider2-public-data` — a standard service account from any GCP project can query it.
+ADC stores credentials at `~/.config/gcloud/application_default_credentials.json`. Since Cairn runs in Docker, this directory must be mounted into the `api` container — see Stage 3.
+
+No special access request is needed for `spider2-public-data` — any authenticated GCP user can query it.
 
 ### Stage 2 — GitHub OAuth App
 
@@ -49,6 +50,13 @@ With credentials in place, start Cairn and initialise the database.
 ```bash
 cd ~/Documents/Github/cairn
 docker compose -f docker/docker-compose.yml up
+```
+
+The `api` container needs access to the host's ADC credentials. Add a volume mount to the `api` service in `docker-compose.yml`:
+
+```yaml
+volumes:
+  - ~/.config/gcloud:/root/.config/gcloud:ro
 ```
 
 Once containers are healthy, run migrations and seed **inside the `api` container** (which has the correct `DATABASE_URL` wired to the internal Postgres service):
@@ -82,7 +90,7 @@ In Cairn's UI:
 | ga360 | spider2-public-data  | google_analytics_sample          |
 | ga4   | spider2-public-data  | ga4_obfuscated_sample_ecommerce  |
 
-- For each, provide the service account JSON key downloaded in Stage 1
+- No credentials to upload — Cairn uses ADC from the mounted gcloud directory
 - **The IDs must exactly match the `id` values in `cairn/cairn.config.yaml`** (`ga360` and `ga4`) — mismatched IDs will break warehouse resolution
 - Note the UUID Cairn assigns to each connection (visible in the data source detail view in the UI)
 
