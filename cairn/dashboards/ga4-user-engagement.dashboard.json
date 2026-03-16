@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "id": "ga4-user-engagement",
+  "title": "GA4 User Engagement",
+  "description": "User retention, engagement time, and pseudo-user cohorts from GA4 obfuscated ecommerce data.",
+  "created_at": "2026-03-15T00:00:00Z",
+  "updated_at": "2026-03-15T00:00:00Z",
+  "owner": "cairn-demo",
+  "tags": ["ga4", "engagement", "retention"],
+  "layout": {
+    "columns": 12,
+    "row_height": 60,
+    "gap": 16,
+    "padding": 24,
+    "breakpoints": { "lg": 1200, "md": 768, "sm": 480 }
+  },
+  "global_filters": [],
+  "variables": [],
+  "panels": [
+    {
+      "id": "kpi-total-users",
+      "type": "kpi_card",
+      "position": { "x": 0, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Total Users", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT COUNT(DISTINCT user_pseudo_id) AS total_users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "total_users",
+        "primary_format": { "type": "number", "decimals": 0 },
+        "primary_label": "Total Users",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-sessions",
+      "type": "kpi_card",
+      "position": { "x": 3, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Total Sessions", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT COUNT(*) AS sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start'",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "sessions",
+        "primary_format": { "type": "number", "decimals": 0 },
+        "primary_label": "Sessions",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-engaged-sessions",
+      "type": "kpi_card",
+      "position": { "x": 6, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Engaged Sessions", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT COUNT(*) AS engaged_sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' AND (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engaged_session_event') = 1",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "engaged_sessions",
+        "primary_format": { "type": "number", "decimals": 0 },
+        "primary_label": "Engaged Sessions",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-events-per-session",
+      "type": "kpi_card",
+      "position": { "x": 9, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Events per Session", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT ROUND(COUNT(*) / NULLIF((SELECT COUNT(*) FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start'), 0), 1) AS events_per_session FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "events_per_session",
+        "primary_format": { "type": "number", "decimals": 1 },
+        "primary_label": "Events / Session",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "daily-active-users",
+      "type": "line_chart",
+      "position": { "x": 0, "y": 2, "w": 8, "h": 6 },
+      "display": { "title": "Daily Active Users", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT PARSE_DATE('%Y%m%d', event_date) AS date, COUNT(DISTINCT user_pseudo_id) AS dau FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` GROUP BY 1 ORDER BY 1"
+      },
+      "chart_config": {
+        "panel_type": "line_chart",
+        "x_field": "date",
+        "y_fields": ["dau"],
+        "series_labels": { "dau": "Daily Active Users" },
+        "smooth": true,
+        "show_points": false,
+        "fill_area": true,
+        "fill_opacity": 0.15,
+        "show_legend": false,
+        "zoom": true,
+        "x_axis": { "show": true, "grid_lines": false },
+        "y_axis": { "label": "Users", "show": true, "grid_lines": true },
+        "tooltip": { "enabled": true }
+      }
+    },
+    {
+      "id": "device-breakdown",
+      "type": "pie_chart",
+      "position": { "x": 8, "y": 2, "w": 4, "h": 6 },
+      "display": { "title": "Sessions by Device", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT device.category AS device_category, COUNT(DISTINCT CONCAT(user_pseudo_id, CAST((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS STRING))) AS sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' GROUP BY 1 ORDER BY sessions DESC"
+      },
+      "chart_config": {
+        "panel_type": "pie_chart",
+        "variant": "donut",
+        "label_field": "device_category",
+        "value_field": "sessions",
+        "donut_inner_radius": 55,
+        "show_labels": true,
+        "label_type": "name_percentage",
+        "show_legend": true,
+        "tooltip": { "enabled": true }
+      }
+    },
+    {
+      "id": "top-events",
+      "type": "bar_chart",
+      "position": { "x": 0, "y": 8, "w": 6, "h": 6 },
+      "display": { "title": "Top Events", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT event_name, COUNT(*) AS event_count, COUNT(DISTINCT user_pseudo_id) AS unique_users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` GROUP BY 1 ORDER BY event_count DESC LIMIT 15"
+      },
+      "chart_config": {
+        "panel_type": "bar_chart",
+        "orientation": "horizontal",
+        "stacking": "none",
+        "x_field": "event_name",
+        "y_fields": ["event_count"],
+        "sort": "desc",
+        "show_data_labels": false,
+        "show_legend": false,
+        "x_axis": { "show": true, "grid_lines": false },
+        "y_axis": { "label": "Count", "show": true, "grid_lines": true },
+        "tooltip": { "enabled": true, "fields": ["event_name", "event_count", "unique_users"] }
+      }
+    },
+    {
+      "id": "user-retention-cohort",
+      "type": "cohort",
+      "position": { "x": 6, "y": 8, "w": 6, "h": 6 },
+      "display": { "title": "Weekly User Retention Cohorts", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "WITH user_sessions AS (SELECT user_pseudo_id, PARSE_DATE('%Y%m%d', event_date) AS activity_date, MIN(PARSE_DATE('%Y%m%d', event_date)) OVER (PARTITION BY user_pseudo_id) AS first_visit_date FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231') SELECT FORMAT_DATE('%Y-%m', first_visit_date) AS cohort_month, CAST(DATE_DIFF(activity_date, first_visit_date, DAY) / 7 AS INT64) AS week_number, COUNT(DISTINCT user_pseudo_id) AS active_users FROM user_sessions GROUP BY 1, 2 HAVING week_number BETWEEN 0 AND 8 ORDER BY cohort_month, week_number"
+      },
+      "chart_config": {
+        "panel_type": "cohort",
+        "cohort_date_field": "cohort_month",
+        "period_field": "week_number",
+        "value_field": "active_users",
+        "cohort_granularity": "month",
+        "value_format": "count",
+        "color_scale": "sequential",
+        "highlight_diagonal": false,
+        "max_cohorts": 12,
+        "max_periods": 9,
+        "show_totals_column": true
+      }
+    }
+  ]
+}

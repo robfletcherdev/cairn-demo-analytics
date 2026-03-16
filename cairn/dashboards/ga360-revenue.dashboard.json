@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.0",
+  "id": "ga360-revenue",
+  "title": "GA360 Revenue Overview",
+  "description": "Traffic source revenue, monthly trends, and top-performing channels from Google Analytics 360 sessions data.",
+  "created_at": "2026-03-15T00:00:00Z",
+  "updated_at": "2026-03-15T00:00:00Z",
+  "owner": "cairn-demo",
+  "tags": ["ga360", "revenue", "marketing"],
+  "layout": {
+    "columns": 12,
+    "row_height": 60,
+    "gap": 16,
+    "padding": 24,
+    "breakpoints": { "lg": 1200, "md": 768, "sm": 480 }
+  },
+  "global_filters": [
+    {
+      "id": "date_range",
+      "type": "date_range",
+      "label": "Date Range",
+      "default": "last_30_days",
+      "required": false,
+      "param_name": "date_range",
+      "applies_to": ["revenue-by-source", "monthly-trend", "channel-table"]
+    }
+  ],
+  "variables": [],
+  "panels": [
+    {
+      "id": "kpi-revenue",
+      "type": "kpi_card",
+      "position": { "x": 0, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Total Revenue", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "revenue",
+        "primary_format": { "type": "currency", "currency": "USD" },
+        "primary_label": "Total Revenue",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-transactions",
+      "type": "kpi_card",
+      "position": { "x": 3, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Transactions", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT SUM(totals.transactions) AS transactions FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactions IS NOT NULL",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "transactions",
+        "primary_format": { "type": "number", "decimals": 0 },
+        "primary_label": "Transactions",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-avg-order",
+      "type": "kpi_card",
+      "position": { "x": 6, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "Avg Order Value", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000 / NULLIF(SUM(totals.transactions), 0), 2) AS aov FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "aov",
+        "primary_format": { "type": "currency", "currency": "USD" },
+        "primary_label": "Avg Order Value",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-ecommerce-rate",
+      "type": "kpi_card",
+      "position": { "x": 9, "y": 0, "w": 3, "h": 2 },
+      "display": { "title": "E-commerce Rate", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT ROUND(SUM(totals.transactions) / COUNT(*) * 100, 2) AS ecommerce_rate FROM `spider2-public-data.google_analytics_sample.ga_sessions_*`",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "ecommerce_rate",
+        "primary_format": { "type": "percentage", "decimals": 2 },
+        "primary_label": "E-commerce Rate",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "revenue-by-source",
+      "type": "bar_chart",
+      "position": { "x": 0, "y": 2, "w": 7, "h": 6 },
+      "display": { "title": "Revenue by Traffic Source", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT CONCAT(trafficSource.source, ' / ', trafficSource.medium) AS source_medium, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue, SUM(totals.transactions) AS transactions FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL GROUP BY 1 ORDER BY revenue DESC LIMIT 15"
+      },
+      "chart_config": {
+        "panel_type": "bar_chart",
+        "orientation": "horizontal",
+        "stacking": "none",
+        "x_field": "source_medium",
+        "y_fields": ["revenue"],
+        "series_labels": { "revenue": "Revenue (USD)" },
+        "sort": "desc",
+        "show_data_labels": false,
+        "show_legend": false,
+        "x_axis": { "label": "Source / Medium", "show": true, "grid_lines": false },
+        "y_axis": { "label": "Revenue", "show": true, "grid_lines": true },
+        "tooltip": { "enabled": true, "fields": ["source_medium", "revenue", "transactions"], "format": { "revenue": { "type": "currency", "currency": "USD" } } }
+      }
+    },
+    {
+      "id": "channel-pie",
+      "type": "pie_chart",
+      "position": { "x": 7, "y": 2, "w": 5, "h": 6 },
+      "display": { "title": "Revenue by Channel", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT channelGrouping AS channel, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL GROUP BY 1 ORDER BY revenue DESC"
+      },
+      "chart_config": {
+        "panel_type": "pie_chart",
+        "variant": "donut",
+        "label_field": "channel",
+        "value_field": "revenue",
+        "donut_inner_radius": 60,
+        "show_labels": true,
+        "label_type": "name_percentage",
+        "show_legend": true,
+        "tooltip": { "enabled": true }
+      }
+    },
+    {
+      "id": "monthly-trend",
+      "type": "line_chart",
+      "position": { "x": 0, "y": 8, "w": 12, "h": 6 },
+      "display": { "title": "Monthly Revenue Trend", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT FORMAT_DATE('%Y-%m', PARSE_DATE('%Y%m%d', date)) AS month, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue, SUM(totals.transactions) AS transactions, COUNT(DISTINCT fullVisitorId) AS visitors FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` GROUP BY 1 ORDER BY 1"
+      },
+      "chart_config": {
+        "panel_type": "line_chart",
+        "x_field": "month",
+        "y_fields": ["revenue"],
+        "y2_fields": ["transactions"],
+        "series_labels": { "revenue": "Revenue (USD)", "transactions": "Transactions" },
+        "smooth": true,
+        "show_points": true,
+        "point_radius": 4,
+        "fill_area": true,
+        "fill_opacity": 0.1,
+        "show_legend": true,
+        "zoom": false,
+        "x_axis": { "label": "Month", "show": true, "grid_lines": false },
+        "y_axis": { "label": "Revenue (USD)", "show": true, "grid_lines": true },
+        "y2_axis": { "label": "Transactions", "show": true, "grid_lines": false },
+        "tooltip": { "enabled": true, "format": { "revenue": { "type": "currency", "currency": "USD" } } }
+      }
+    },
+    {
+      "id": "channel-table",
+      "type": "table",
+      "position": { "x": 0, "y": 14, "w": 12, "h": 6 },
+      "display": { "title": "Channel Performance Detail", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT channelGrouping AS channel, COUNT(*) AS sessions, COUNT(DISTINCT fullVisitorId) AS users, SUM(totals.pageviews) AS pageviews, ROUND(SUM(totals.timeOnSite) / NULLIF(COUNT(*), 0), 0) AS avg_session_duration_s, ROUND(SUM(totals.bounces) / NULLIF(COUNT(*), 0) * 100, 1) AS bounce_rate, COALESCE(SUM(totals.transactions), 0) AS transactions, ROUND(COALESCE(SUM(totals.transactionRevenue), 0) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` GROUP BY 1 ORDER BY revenue DESC"
+      },
+      "chart_config": {
+        "panel_type": "table",
+        "columns": [
+          { "field": "channel", "label": "Channel", "align": "left", "resizable": true },
+          { "field": "sessions", "label": "Sessions", "align": "right", "format": { "type": "number", "decimals": 0 }, "resizable": true },
+          { "field": "users", "label": "Users", "align": "right", "format": { "type": "number", "decimals": 0 }, "resizable": true },
+          { "field": "bounce_rate", "label": "Bounce Rate", "align": "right", "format": { "type": "percentage", "decimals": 1 }, "resizable": true },
+          { "field": "avg_session_duration_s", "label": "Avg Duration (s)", "align": "right", "format": { "type": "number", "decimals": 0 }, "resizable": true },
+          { "field": "transactions", "label": "Transactions", "align": "right", "format": { "type": "number", "decimals": 0 }, "resizable": true },
+          { "field": "revenue", "label": "Revenue", "align": "right", "format": { "type": "currency", "currency": "USD" }, "resizable": true }
+        ],
+        "pagination": "client",
+        "page_size": 20,
+        "sortable": true,
+        "default_sort": { "column": "revenue", "direction": "desc" },
+        "searchable": false,
+        "sticky_header": true,
+        "row_height": "default",
+        "striped_rows": true
+      }
+    }
+  ]
+}

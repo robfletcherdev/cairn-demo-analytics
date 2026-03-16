@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0",
+  "id": "ecommerce-overview",
+  "title": "Ecommerce Overview",
+  "description": "Multi-panel overview combining GA360 and GA4 datasets: top products, conversion funnel, and daily revenue KPIs.",
+  "created_at": "2026-03-15T00:00:00Z",
+  "updated_at": "2026-03-15T00:00:00Z",
+  "owner": "cairn-demo",
+  "tags": ["ecommerce", "overview", "ga4", "ga360"],
+  "layout": {
+    "columns": 12,
+    "row_height": 60,
+    "gap": 16,
+    "padding": 24,
+    "breakpoints": { "lg": 1200, "md": 768, "sm": 480 }
+  },
+  "global_filters": [],
+  "variables": [],
+  "panels": [
+    {
+      "id": "header-text",
+      "type": "text",
+      "position": { "x": 0, "y": 0, "w": 12, "h": 1 },
+      "display": { "show_border": false, "show_header": false },
+      "chart_config": {
+        "panel_type": "text",
+        "content": "## Ecommerce Overview\nCombined view across GA360 session data and GA4 event data from `spider2-public-data`. KPIs on the left draw from GA360; product and funnel panels use GA4.",
+        "font_size": "sm",
+        "align": "left"
+      }
+    },
+    {
+      "id": "kpi-ga360-revenue",
+      "type": "kpi_card",
+      "position": { "x": 0, "y": 1, "w": 3, "h": 2 },
+      "display": { "title": "GA360 Revenue", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA360__",
+        "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "revenue",
+        "primary_format": { "type": "currency", "currency": "USD" },
+        "primary_label": "Total Revenue (GA360)",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-ga4-users",
+      "type": "kpi_card",
+      "position": { "x": 3, "y": 1, "w": 3, "h": 2 },
+      "display": { "title": "GA4 Users", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT COUNT(DISTINCT user_pseudo_id) AS users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "users",
+        "primary_format": { "type": "number", "decimals": 0 },
+        "primary_label": "Total Users (GA4)",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-conversion-rate",
+      "type": "kpi_card",
+      "position": { "x": 6, "y": 1, "w": 3, "h": 2 },
+      "display": { "title": "Conversion Rate", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT ROUND(COUNTIF(event_name = 'purchase') / NULLIF(COUNT(DISTINCT user_pseudo_id), 0) * 100, 2) AS conversion_rate FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "conversion_rate",
+        "primary_format": { "type": "percentage", "decimals": 2 },
+        "primary_label": "Conversion Rate (GA4)",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "kpi-avg-order-value",
+      "type": "kpi_card",
+      "position": { "x": 9, "y": 1, "w": 3, "h": 2 },
+      "display": { "title": "Avg Order Value", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'value')) / NULLIF(COUNT(*), 0), 2) AS aov FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase'",
+        "cache_ttl": 3600
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "aov",
+        "primary_format": { "type": "currency", "currency": "USD" },
+        "primary_label": "Avg Order Value (GA4)",
+        "positive_direction": "up"
+      }
+    },
+    {
+      "id": "top-products",
+      "type": "bar_chart",
+      "position": { "x": 0, "y": 3, "w": 7, "h": 7 },
+      "display": { "title": "Top Products by Revenue", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'item_name') AS product_name, ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'price') * IFNULL((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'quantity'), 1)), 2) AS revenue, SUM(IFNULL((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'quantity'), 1)) AS units_sold FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1 HAVING product_name IS NOT NULL ORDER BY revenue DESC LIMIT 15"
+      },
+      "chart_config": {
+        "panel_type": "bar_chart",
+        "orientation": "horizontal",
+        "stacking": "none",
+        "x_field": "product_name",
+        "y_fields": ["revenue"],
+        "series_labels": { "revenue": "Revenue (USD)" },
+        "sort": "desc",
+        "show_data_labels": false,
+        "show_legend": false,
+        "x_axis": { "show": true, "grid_lines": false },
+        "y_axis": { "label": "Revenue", "show": true, "grid_lines": true },
+        "tooltip": { "enabled": true, "fields": ["product_name", "revenue", "units_sold"], "format": { "revenue": { "type": "currency", "currency": "USD" } } }
+      }
+    },
+    {
+      "id": "purchase-funnel",
+      "type": "funnel",
+      "position": { "x": 7, "y": 3, "w": 5, "h": 7 },
+      "display": { "title": "Purchase Funnel", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT event_name AS stage, COUNT(DISTINCT user_pseudo_id) AS users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name IN ('session_start', 'view_item', 'add_to_cart', 'begin_checkout', 'purchase') AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1"
+      },
+      "chart_config": {
+        "panel_type": "funnel",
+        "orientation": "vertical",
+        "stage_field": "stage",
+        "value_field": "users",
+        "stage_order": ["session_start", "view_item", "add_to_cart", "begin_checkout", "purchase"],
+        "show_conversion_rates": true,
+        "show_drop_off": true,
+        "tooltip": { "enabled": true }
+      }
+    },
+    {
+      "id": "daily-revenue-trend",
+      "type": "line_chart",
+      "position": { "x": 0, "y": 10, "w": 12, "h": 5 },
+      "display": { "title": "Daily Revenue (GA4)", "show_border": true, "show_header": true },
+      "inline_query": {
+        "warehouse_id": "__WAREHOUSE_GA4__",
+        "sql": "SELECT PARSE_DATE('%Y%m%d', event_date) AS date, ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'value')), 2) AS revenue, COUNT(DISTINCT user_pseudo_id) AS buyers FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1 ORDER BY 1"
+      },
+      "chart_config": {
+        "panel_type": "line_chart",
+        "x_field": "date",
+        "y_fields": ["revenue"],
+        "series_labels": { "revenue": "Revenue (USD)" },
+        "smooth": false,
+        "show_points": false,
+        "fill_area": true,
+        "fill_opacity": 0.12,
+        "show_legend": false,
+        "zoom": true,
+        "x_axis": { "show": true, "grid_lines": false },
+        "y_axis": { "label": "Revenue (USD)", "show": true, "grid_lines": true },
+        "tooltip": { "enabled": true, "format": { "revenue": { "type": "currency", "currency": "USD" } } }
+      }
+    }
+  ]
+}

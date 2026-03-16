@@ -1,0 +1,17 @@
+# dbt profiles.yml — template for cairn-demo-analytics
+# Copy this file to ~/.dbt/profiles.yml and fill in your credentials.
+# Never commit real credentials to this file.
+
+cairn_demo:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: spider2-public-data
+      dataset: cairn_demo_dev
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS') }}"
+      timeout_seconds: 300
+      location: US
+      priority: interactive
+      threads: 4

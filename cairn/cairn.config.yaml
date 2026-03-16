@@ -1,0 +1,12 @@
+org: cairn-demo
+dbt_project_root: dbt/
+
+data_sources:
+  - id: ga360
+    type: bigquery
+    project: spider2-public-data
+    dataset: google_analytics_sample
+  - id: ga4
+    type: bigquery
+    project: spider2-public-data
+    dataset: ga4_obfuscated_sample_ecommerce
