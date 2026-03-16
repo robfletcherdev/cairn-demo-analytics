@@ -51,11 +51,14 @@ cd ~/Documents/Github/cairn
 docker compose -f docker/docker-compose.yml up
 ```
 
-In a separate terminal, run migrations and seed:
+Once containers are healthy, run migrations and seed **inside the `api` container** (which has the correct `DATABASE_URL` wired to the internal Postgres service):
+
 ```bash
-pnpm db:migrate
-pnpm db:seed
+docker compose -f docker/docker-compose.yml exec api pnpm db:migrate
+docker compose -f docker/docker-compose.yml exec api pnpm db:seed
 ```
+
+> `AUTH_SECRET` is already set to a dev value in docker-compose — no action needed locally.
 
 Cairn will be available at `http://localhost:5173`.
 
@@ -65,6 +68,8 @@ In Cairn's UI:
 - Navigate to **Settings → Repository**
 - Enter the demo repo URL: `https://github.com/<owner>/cairn-demo-analytics`
 - Cairn runs an initial sync and indexes dashboards, saved queries, and dbt models
+
+Cairn reads `cairn/cairn.config.yaml` during sync — this file is already committed to the repo and declares the org name, dbt project root, and the two data source IDs (`ga360`, `ga4`).
 
 ### Stage 5 — Add BigQuery Data Sources
 
@@ -78,7 +83,8 @@ In Cairn's UI:
 | ga4   | spider2-public-data  | ga4_obfuscated_sample_ecommerce  |
 
 - For each, provide the service account JSON key downloaded in Stage 1
-- Note the UUID Cairn assigns to each connection
+- **The IDs must exactly match the `id` values in `cairn/cairn.config.yaml`** (`ga360` and `ga4`) — mismatched IDs will break warehouse resolution
+- Note the UUID Cairn assigns to each connection (visible in the data source detail view in the UI)
 
 ### Stage 6 — Fix Warehouse ID Placeholders
 
@@ -93,6 +99,8 @@ This can be done manually or by asking Cairn's AI assistant to do it. Files affe
 - `cairn/dashboards/ga360-revenue.dashboard.json`
 
 Commit and push the updated files so Cairn picks them up on next sync.
+
+> Saved queries in `cairn/queries/` are plain SQL with no `warehouse_id` fields — they do not need editing.
 
 ---
 
