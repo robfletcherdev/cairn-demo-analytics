@@ -1,0 +1,112 @@
+# Cairn Local Setup — Design Spec
+
+**Date:** 2026-03-15
+**Goal:** Get Cairn running locally against the cairn-demo-analytics repo, simulating the full adopter onboarding experience.
+
+---
+
+## Context
+
+This repo (`cairn-demo-analytics`) is a reference analytics repo for Cairn — a generative BI platform being built by the repo owner. The goal is to exercise the adopter experience end-to-end: connect a real analytics repo, add BigQuery data sources, and use the dashboards and saved queries.
+
+Cairn runs locally via Docker Compose (`docker/docker-compose.yml`) with volume-mounted source code for hot-reload iteration. The owner is already running Cairn in Docker for development, so this setup builds on an existing workflow.
+
+---
+
+## Setup Stages
+
+### Stage 1 — GCP Service Account
+
+The demo repo queries two BigQuery public datasets hosted under `spider2-public-data`. Accessing them programmatically requires standard GCP credentials, even though the data itself is public.
+
+**Steps:**
+1. Create a GCP project (or reuse an existing one)
+2. Enable the BigQuery API
+3. Create a service account under the project
+4. Download the service account JSON key file
+
+No special access request is needed for `spider2-public-data` — a standard service account from any GCP project can query it.
+
+### Stage 2 — GitHub OAuth App
+
+Cairn uses Auth.js for authentication and requires at least one OAuth provider. A GitHub OAuth App is the simplest option.
+
+**Steps:**
+1. Go to GitHub → Settings → Developer Settings → OAuth Apps → New OAuth App
+2. Set Homepage URL to `http://localhost:5173`
+3. Set Authorization callback URL to `http://localhost:5173/auth/callback/github`
+4. Copy the Client ID and generate a Client Secret
+5. Add to Cairn's docker-compose environment:
+   ```
+   GITHUB_CLIENT_ID=<id>
+   GITHUB_CLIENT_SECRET=<secret>
+   ```
+
+### Stage 3 — Run Cairn
+
+With credentials in place, start Cairn and initialise the database.
+
+```bash
+cd ~/Documents/Github/cairn
+docker compose -f docker/docker-compose.yml up
+```
+
+In a separate terminal, run migrations and seed:
+```bash
+pnpm db:migrate
+pnpm db:seed
+```
+
+Cairn will be available at `http://localhost:5173`.
+
+### Stage 4 — Connect the Demo Repo
+
+In Cairn's UI:
+- Navigate to **Settings → Repository**
+- Enter the demo repo URL: `https://github.com/<owner>/cairn-demo-analytics`
+- Cairn runs an initial sync and indexes dashboards, saved queries, and dbt models
+
+### Stage 5 — Add BigQuery Data Sources
+
+In Cairn's UI:
+- Navigate to **Settings → Data Sources**
+- Add two BigQuery connections:
+
+| ID    | Project              | Dataset                          |
+|-------|----------------------|----------------------------------|
+| ga360 | spider2-public-data  | google_analytics_sample          |
+| ga4   | spider2-public-data  | ga4_obfuscated_sample_ecommerce  |
+
+- For each, provide the service account JSON key downloaded in Stage 1
+- Note the UUID Cairn assigns to each connection
+
+### Stage 6 — Fix Warehouse ID Placeholders
+
+The dashboard JSON files contain placeholder strings that must be replaced with the real warehouse UUIDs:
+
+- `__WAREHOUSE_GA360__` → UUID assigned to the ga360 connection
+- `__WAREHOUSE_GA4__` → UUID assigned to the ga4 connection
+
+This can be done manually or by asking Cairn's AI assistant to do it. Files affected:
+- `cairn/dashboards/ecommerce-overview.dashboard.json`
+- `cairn/dashboards/ga4-user-engagement.dashboard.json`
+- `cairn/dashboards/ga360-revenue.dashboard.json`
+
+Commit and push the updated files so Cairn picks them up on next sync.
+
+---
+
+## Success Criteria
+
+- Cairn is running and accessible at `http://localhost:5173`
+- The demo repo is connected and all dashboards/queries are indexed
+- Both BigQuery data sources are connected and show as healthy
+- Dashboards load and queries execute successfully against the public BigQuery datasets
+
+---
+
+## Out of Scope
+
+- GitHub App installation (repo connection uses direct URL, not GitHub App, for this local test)
+- dbt execution (Cairn reads dbt metadata only, does not run dbt)
+- Production deployment
