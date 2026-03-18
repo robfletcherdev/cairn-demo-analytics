@@ -33,7 +33,7 @@
       "position": { "x": 0, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Total Revenue", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
         "cache_ttl": 3600
       },
@@ -51,7 +51,7 @@
       "position": { "x": 3, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Transactions", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT SUM(totals.transactions) AS transactions FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactions IS NOT NULL",
         "cache_ttl": 3600
       },
@@ -69,7 +69,7 @@
       "position": { "x": 6, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Avg Order Value", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000 / NULLIF(SUM(totals.transactions), 0), 2) AS aov FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
         "cache_ttl": 3600
       },
@@ -87,7 +87,7 @@
       "position": { "x": 9, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "E-commerce Rate", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT ROUND(SUM(totals.transactions) / COUNT(*) * 100, 2) AS ecommerce_rate FROM `spider2-public-data.google_analytics_sample.ga_sessions_*`",
         "cache_ttl": 3600
       },
@@ -105,7 +105,7 @@
       "position": { "x": 0, "y": 2, "w": 7, "h": 6 },
       "display": { "title": "Revenue by Traffic Source", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT CONCAT(trafficSource.source, ' / ', trafficSource.medium) AS source_medium, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue, SUM(totals.transactions) AS transactions FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL GROUP BY 1 ORDER BY revenue DESC LIMIT 15"
       },
       "chart_config": {
@@ -129,7 +129,7 @@
       "position": { "x": 7, "y": 2, "w": 5, "h": 6 },
       "display": { "title": "Revenue by Channel", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT channelGrouping AS channel, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL GROUP BY 1 ORDER BY revenue DESC"
       },
       "chart_config": {
@@ -150,7 +150,7 @@
       "position": { "x": 0, "y": 8, "w": 12, "h": 6 },
       "display": { "title": "Monthly Revenue Trend", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT FORMAT_DATE('%Y-%m', PARSE_DATE('%Y%m%d', date)) AS month, ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue, SUM(totals.transactions) AS transactions, COUNT(DISTINCT fullVisitorId) AS visitors FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` GROUP BY 1 ORDER BY 1"
       },
       "chart_config": {
@@ -178,7 +178,7 @@
       "position": { "x": 0, "y": 14, "w": 12, "h": 6 },
       "display": { "title": "Channel Performance Detail", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "__WAREHOUSE_GA360__",
+        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
         "sql": "SELECT channelGrouping AS channel, COUNT(*) AS sessions, COUNT(DISTINCT fullVisitorId) AS users, SUM(totals.pageviews) AS pageviews, ROUND(SUM(totals.timeOnSite) / NULLIF(COUNT(*), 0), 0) AS avg_session_duration_s, ROUND(SUM(totals.bounces) / NULLIF(COUNT(*), 0) * 100, 1) AS bounce_rate, COALESCE(SUM(totals.transactions), 0) AS transactions, ROUND(COALESCE(SUM(totals.transactionRevenue), 0) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` GROUP BY 1 ORDER BY revenue DESC"
       },
       "chart_config": {
