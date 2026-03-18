@@ -23,7 +23,7 @@
       "position": { "x": 0, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Total Users", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT COUNT(DISTINCT user_pseudo_id) AS total_users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
         "cache_ttl": 3600
       },
@@ -41,7 +41,7 @@
       "position": { "x": 3, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Total Sessions", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT COUNT(*) AS sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start'",
         "cache_ttl": 3600
       },
@@ -59,7 +59,7 @@
       "position": { "x": 6, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Engaged Sessions", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT COUNT(*) AS engaged_sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' AND (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engaged_session_event') = 1",
         "cache_ttl": 3600
       },
@@ -77,7 +77,7 @@
       "position": { "x": 9, "y": 0, "w": 3, "h": 2 },
       "display": { "title": "Events per Session", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT ROUND(COUNT(*) / NULLIF((SELECT COUNT(*) FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start'), 0), 1) AS events_per_session FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
         "cache_ttl": 3600
       },
@@ -95,7 +95,7 @@
       "position": { "x": 0, "y": 2, "w": 8, "h": 6 },
       "display": { "title": "Daily Active Users", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT PARSE_DATE('%Y%m%d', event_date) AS date, COUNT(DISTINCT user_pseudo_id) AS dau FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` GROUP BY 1 ORDER BY 1"
       },
       "chart_config": {
@@ -120,7 +120,7 @@
       "position": { "x": 8, "y": 2, "w": 4, "h": 6 },
       "display": { "title": "Sessions by Device", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT device.category AS device_category, COUNT(DISTINCT CONCAT(user_pseudo_id, CAST((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS STRING))) AS sessions FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' GROUP BY 1 ORDER BY sessions DESC"
       },
       "chart_config": {
@@ -141,7 +141,7 @@
       "position": { "x": 0, "y": 8, "w": 6, "h": 6 },
       "display": { "title": "Top Events", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT event_name, COUNT(*) AS event_count, COUNT(DISTINCT user_pseudo_id) AS unique_users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` GROUP BY 1 ORDER BY event_count DESC LIMIT 15"
       },
       "chart_config": {
@@ -164,7 +164,7 @@
       "position": { "x": 6, "y": 8, "w": 6, "h": 6 },
       "display": { "title": "Weekly User Retention Cohorts", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "WITH user_sessions AS (SELECT user_pseudo_id, PARSE_DATE('%Y%m%d', event_date) AS activity_date, MIN(PARSE_DATE('%Y%m%d', event_date)) OVER (PARTITION BY user_pseudo_id) AS first_visit_date FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'session_start' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231') SELECT FORMAT_DATE('%Y-%m', first_visit_date) AS cohort_month, CAST(DATE_DIFF(activity_date, first_visit_date, DAY) / 7 AS INT64) AS week_number, COUNT(DISTINCT user_pseudo_id) AS active_users FROM user_sessions GROUP BY 1, 2 HAVING week_number BETWEEN 0 AND 8 ORDER BY cohort_month, week_number"
       },
       "chart_config": {

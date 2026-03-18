@@ -35,7 +35,7 @@
       "position": { "x": 0, "y": 1, "w": 3, "h": 2 },
       "display": { "title": "GA360 Revenue", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "00a45f06-1456-44e0-8ff7-daa95faf501f",
+        "warehouse_id": "b66d507d-b213-4196-92d6-82ebe8f8baa1",
         "sql": "SELECT ROUND(SUM(totals.transactionRevenue) / 1000000, 2) AS revenue FROM `spider2-public-data.google_analytics_sample.ga_sessions_*` WHERE totals.transactionRevenue IS NOT NULL",
         "cache_ttl": 3600
       },
@@ -53,7 +53,7 @@
       "position": { "x": 3, "y": 1, "w": 3, "h": 2 },
       "display": { "title": "GA4 Users", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT COUNT(DISTINCT user_pseudo_id) AS users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
         "cache_ttl": 3600
       },
@@ -71,7 +71,7 @@
       "position": { "x": 6, "y": 1, "w": 3, "h": 2 },
       "display": { "title": "Conversion Rate", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT ROUND(COUNTIF(event_name = 'purchase') / NULLIF(COUNT(DISTINCT user_pseudo_id), 0) * 100, 2) AS conversion_rate FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*`",
         "cache_ttl": 3600
       },
@@ -89,7 +89,7 @@
       "position": { "x": 9, "y": 1, "w": 3, "h": 2 },
       "display": { "title": "Avg Order Value", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'value')) / NULLIF(COUNT(*), 0), 2) AS aov FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase'",
         "cache_ttl": 3600
       },
@@ -107,7 +107,7 @@
       "position": { "x": 0, "y": 3, "w": 7, "h": 7 },
       "display": { "title": "Top Products by Revenue", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'item_name') AS product_name, ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'price') * IFNULL((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'quantity'), 1)), 2) AS revenue, SUM(IFNULL((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'quantity'), 1)) AS units_sold FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1 HAVING product_name IS NOT NULL ORDER BY revenue DESC LIMIT 15"
       },
       "chart_config": {
@@ -131,7 +131,7 @@
       "position": { "x": 7, "y": 3, "w": 5, "h": 7 },
       "display": { "title": "Purchase Funnel", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT event_name AS stage, COUNT(DISTINCT user_pseudo_id) AS users FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name IN ('session_start', 'view_item', 'add_to_cart', 'begin_checkout', 'purchase') AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1"
       },
       "chart_config": {
@@ -151,7 +151,7 @@
       "position": { "x": 0, "y": 10, "w": 12, "h": 5 },
       "display": { "title": "Daily Revenue (GA4)", "show_border": true, "show_header": true },
       "inline_query": {
-        "warehouse_id": "69b467d5-1c33-4870-bd13-e017b8fe63b0",
+        "warehouse_id": "b3f9cfc2-86ce-472d-9194-310cf462cd4d",
         "sql": "SELECT PARSE_DATE('%Y%m%d', event_date) AS date, ROUND(SUM((SELECT value.double_value FROM UNNEST(event_params) WHERE key = 'value')), 2) AS revenue, COUNT(DISTINCT user_pseudo_id) AS buyers FROM `spider2-public-data.ga4_obfuscated_sample_ecommerce.events_*` WHERE event_name = 'purchase' AND _TABLE_SUFFIX BETWEEN '20210101' AND '20211231' GROUP BY 1 ORDER BY 1"
       },
       "chart_config": {
