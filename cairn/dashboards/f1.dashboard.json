@@ -1,0 +1,388 @@
+{
+  "id": "f1",
+  "tabs": [
+    {
+      "id": "season-overview",
+      "label": "Season Overview",
+      "panelIds": [
+        "f1-total-races",
+        "f1-total-drivers",
+        "f1-points-by-season",
+        "f1-wins-by-constructor",
+        "f1-driver-standings"
+      ]
+    },
+    {
+      "id": "race-analysis",
+      "label": "Race Analysis",
+      "panelIds": [
+        "f1-total-lap-times",
+        "f1-total-pit-stops",
+        "f1-pit-stops-by-race",
+        "f1-fastest-pit-stops"
+      ]
+    },
+    {
+      "id": "0e56f676-f6d3-4fca-a3f3-9a528de48409",
+      "label": "Tab 3",
+      "panelIds": []
+    }
+  ],
+  "tags": [
+    "spider2",
+    "f1",
+    "racing"
+  ],
+  "title": "Formula 1",
+  "layout": {
+    "gap": 16,
+    "columns": 12,
+    "padding": 16,
+    "row_height": 60,
+    "breakpoints": {
+      "lg": 1200,
+      "md": 768,
+      "sm": 480
+    }
+  },
+  "panels": [
+    {
+      "id": "f1-total-races",
+      "type": "kpi_card",
+      "display": {
+        "title": "Total Races",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 2,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "total_races",
+        "primary_label": "Total Races"
+      },
+      "inline_query": {
+        "sql": "SELECT COUNT(DISTINCT raceId) as total_races FROM results",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-total-drivers",
+      "type": "kpi_card",
+      "display": {
+        "title": "Total Drivers",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 2,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "total_drivers",
+        "primary_label": "Total Drivers"
+      },
+      "inline_query": {
+        "sql": "SELECT COUNT(DISTINCT driverId) as total_drivers FROM drivers",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-points-by-season",
+      "type": "line_chart",
+      "display": {
+        "title": "Top Driver Points by Season",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 4,
+        "w": 7,
+        "x": 0,
+        "y": 2
+      },
+      "chart_config": {
+        "zoom": false,
+        "smooth": false,
+        "x_axis": {
+          "show": true,
+          "grid_lines": false
+        },
+        "y_axis": {
+          "show": true,
+          "grid_lines": true
+        },
+        "tooltip": {
+          "enabled": true
+        },
+        "x_field": "season",
+        "y_fields": [
+          "points"
+        ],
+        "fill_area": false,
+        "panel_type": "line_chart",
+        "show_legend": true,
+        "show_points": true
+      },
+      "inline_query": {
+        "sql": "SELECT season, total_points as points\nFROM driver_points\nWHERE driver_full_name IN (\n  SELECT driver_full_name\n  FROM driver_points\n  GROUP BY driver_full_name\n  ORDER BY SUM(total_points) DESC\n  LIMIT 5\n)\nORDER BY season",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-wins-by-constructor",
+      "type": "bar_chart",
+      "display": {
+        "title": "Wins by Constructor",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 4,
+        "w": 5,
+        "x": 7,
+        "y": 2
+      },
+      "chart_config": {
+        "sort": "desc",
+        "x_axis": {
+          "show": true,
+          "grid_lines": false
+        },
+        "y_axis": {
+          "show": true,
+          "grid_lines": true
+        },
+        "tooltip": {
+          "enabled": true
+        },
+        "x_field": "constructor_name",
+        "max_bars": 10,
+        "stacking": "none",
+        "y_fields": [
+          "total_wins"
+        ],
+        "panel_type": "bar_chart",
+        "orientation": "horizontal",
+        "show_legend": false,
+        "show_data_labels": false
+      },
+      "inline_query": {
+        "sql": "SELECT constructor_name, SUM(wins) as total_wins\nFROM constructor_wins_by_season\nGROUP BY constructor_name\nORDER BY total_wins DESC\nLIMIT 10",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-driver-standings",
+      "type": "table",
+      "display": {
+        "title": "Driver Standings",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "chart_config": {
+        "columns": [
+          {
+            "align": "left",
+            "field": "driver",
+            "label": "Driver",
+            "resizable": true
+          },
+          {
+            "align": "center",
+            "field": "season",
+            "label": "Season",
+            "resizable": true
+          },
+          {
+            "align": "right",
+            "field": "points",
+            "label": "Points",
+            "resizable": true
+          },
+          {
+            "align": "right",
+            "field": "wins",
+            "label": "Wins",
+            "resizable": true
+          }
+        ],
+        "sortable": true,
+        "pagination": "client",
+        "panel_type": "table",
+        "row_height": "default",
+        "searchable": true,
+        "striped_rows": true,
+        "sticky_header": true
+      },
+      "inline_query": {
+        "sql": "SELECT dp.driver_full_name as driver, CAST(dp.season AS VARCHAR) as season, dp.total_points as points, dw.wins\nFROM driver_points dp\nLEFT JOIN driver_wins_by_season dw\n  ON dp.driver_full_name = dw.driver_full_name AND dp.season = dw.season\nORDER BY dp.season DESC, dp.total_points DESC\nLIMIT 20",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-total-lap-times",
+      "type": "kpi_card",
+      "display": {
+        "title": "Total Lap Records",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 2,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "total_laps",
+        "primary_label": "Total Lap Records"
+      },
+      "inline_query": {
+        "sql": "SELECT COUNT(*) as total_laps FROM lap_times",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-total-pit-stops",
+      "type": "kpi_card",
+      "display": {
+        "title": "Total Pit Stops",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 2,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "chart_config": {
+        "panel_type": "kpi_card",
+        "primary_field": "total_stops",
+        "primary_label": "Total Pit Stops"
+      },
+      "inline_query": {
+        "sql": "SELECT COUNT(*) as total_stops FROM pit_stops",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-pit-stops-by-race",
+      "type": "bar_chart",
+      "display": {
+        "title": "Pit Stops by Race (2023)",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 2
+      },
+      "chart_config": {
+        "sort": "desc",
+        "x_axis": {
+          "show": true,
+          "grid_lines": false
+        },
+        "y_axis": {
+          "show": true,
+          "grid_lines": true
+        },
+        "tooltip": {
+          "enabled": true
+        },
+        "x_field": "race",
+        "max_bars": 10,
+        "stacking": "none",
+        "y_fields": [
+          "stops"
+        ],
+        "panel_type": "bar_chart",
+        "orientation": "horizontal",
+        "show_legend": false,
+        "show_data_labels": false
+      },
+      "inline_query": {
+        "sql": "SELECT r.name as race, COUNT(*) as stops\nFROM pit_stops ps\nJOIN races r ON ps.raceId = r.raceId\nWHERE r.year = 2023\nGROUP BY r.name\nORDER BY stops DESC\nLIMIT 10",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    },
+    {
+      "id": "f1-fastest-pit-stops",
+      "type": "table",
+      "display": {
+        "title": "Fastest Pit Stops",
+        "show_border": true,
+        "show_header": true
+      },
+      "position": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "chart_config": {
+        "columns": [
+          {
+            "align": "left",
+            "field": "driver",
+            "label": "Driver",
+            "resizable": true
+          },
+          {
+            "align": "left",
+            "field": "race",
+            "label": "Race",
+            "resizable": true
+          },
+          {
+            "align": "right",
+            "field": "duration_sec",
+            "label": "Duration (s)",
+            "resizable": true
+          },
+          {
+            "align": "center",
+            "field": "lap",
+            "label": "Lap",
+            "resizable": true
+          }
+        ],
+        "sortable": true,
+        "pagination": "client",
+        "panel_type": "table",
+        "row_height": "default",
+        "searchable": true,
+        "striped_rows": true,
+        "sticky_header": true
+      },
+      "inline_query": {
+        "sql": "SELECT d.forename || ' ' || d.surname as driver, r.name as race,\n  ROUND(ps.milliseconds / 1000.0, 3) as duration_sec, ps.lap\nFROM pit_stops ps\nJOIN drivers d ON ps.driverId = d.driverId\nJOIN races r ON ps.raceId = r.raceId\nORDER BY ps.milliseconds ASC\nLIMIT 15",
+        "warehouse_id": "042f5348-5aaf-489d-91c3-e9506101c2e9"
+      }
+    }
+  ],
+  "variables": [],
+  "created_at": "2026-03-26T01:07:23.081Z",
+  "updated_at": "2026-03-26T01:29:38.984Z",
+  "description": "Racing analytics — season standings, constructor performance, and pit stop analysis.",
+  "global_filters": [],
+  "schema_version": "1"
+}
